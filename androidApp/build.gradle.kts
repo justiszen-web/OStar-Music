@@ -262,6 +262,7 @@ android {
 
     defaultConfig {
         applicationId = "com.metrolist.music"
+        applicationIdSuffix = ".ostar"
         minSdk = 24
         targetSdk = 37
         versionCode = 156
@@ -302,7 +303,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             ndk.debugSymbolLevel = "FULL"
-            manifestPlaceholders["appLabel"] = "Metrolist"
+            manifestPlaceholders["appLabel"] = "OStar Music"
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
@@ -325,7 +326,18 @@ android {
         }
         debug {
             applicationIdSuffix = ".debug"
-            manifestPlaceholders["appLabel"] = "Metrolist KMP Debug"
+            manifestPlaceholders["appLabel"] = "OStar Music"
+            signingConfig = signingConfigs.getByName("debug").apply {
+                val debugKeystorePath = System.getenv("KEYSTORE_PATH")?.takeIf(String::isNotBlank)
+                if (debugKeystorePath != null) {
+                    storeFile = File(debugKeystorePath)
+                    storePassword = System.getenv("KEYSTORE_PASSWORD")?.takeIf(String::isNotBlank) ?: "android"
+                    keyAlias = System.getenv("KEY_ALIAS")?.takeIf(String::isNotBlank) ?: "androiddebugkey"
+                    keyPassword = System.getenv("KEY_PASSWORD")?.takeIf(String::isNotBlank) ?: "android"
+                }
+                enableV1Signing = true
+                enableV2Signing = true
+            }
         }
     }
 
@@ -479,6 +491,8 @@ dependencies {
 
     implementation(libs.materialKolor)
     implementation(libs.shimmer)
+    implementation(libs.haze)
+    implementation(libs.haze.blur)
     implementation(libs.compose.reorderable)
 
     implementation(libs.timber)

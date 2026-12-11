@@ -39,6 +39,8 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
@@ -82,6 +84,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -304,6 +308,8 @@ fun <T> AdaptiveNavigationScaffold(
     onFloatingNavigationOccupiedHeightChanged: (Dp) -> Unit = {},
     navigationSuiteType: NavigationSuiteType = layout.navigationSuiteType,
     navigationSuiteColors: NavigationSuiteColors = NavigationSuiteDefaults.colors(),
+    navigationBarSurfaceModifier: @Composable (Shape) -> Modifier = { Modifier },
+    navigationBarSurfaceColor: Color = Color.Unspecified,
     containerColor: Color = Color.Transparent,
     navigationItemVerticalArrangement: Arrangement.Vertical = Arrangement.Top,
     itemModifier: @Composable (T) -> Modifier = { Modifier },
@@ -422,6 +428,8 @@ fun <T> AdaptiveNavigationScaffold(
                                 separateKey = floatingSeparateKey,
                                 itemModifier = itemModifier,
                                 onBarHeightChanged = onFloatingNavigationHeightChanged,
+                                surfaceModifier = navigationBarSurfaceModifier(CircleShape),
+                                surfaceColor = navigationBarSurfaceColor,
                             )
                         }
                     }
@@ -435,6 +443,8 @@ fun <T> AdaptiveNavigationScaffold(
                         containerColor = containerColor,
                         itemModifier = itemModifier,
                         navigationSuiteType = navigationSuiteType,
+                        surfaceModifier = navigationBarSurfaceModifier(RoundedCornerShape(24.dp)),
+                        surfaceColor = navigationBarSurfaceColor,
                     )
                 }
             }
@@ -677,6 +687,8 @@ private fun <T> ColumnScope.SlimNavigationBar(
     containerColor: Color,
     itemModifier: @Composable (T) -> Modifier,
     navigationSuiteType: NavigationSuiteType,
+    surfaceModifier: Modifier,
+    surfaceColor: Color,
 ) {
     AnimatedVisibility(
         visible = navigationVisible,
@@ -698,6 +710,8 @@ private fun <T> ColumnScope.SlimNavigationBar(
             containerColor = containerColor,
             itemModifier = itemModifier,
             isCompact = navigationSuiteType == NavigationSuiteType.ShortNavigationBarCompact,
+            surfaceModifier = surfaceModifier,
+            surfaceColor = surfaceColor,
         )
     }
 }
@@ -711,14 +725,17 @@ private fun <T> SlimNavigationBarContent(
     containerColor: Color,
     itemModifier: @Composable (T) -> Modifier,
     isCompact: Boolean,
+    surfaceModifier: Modifier,
+    surfaceColor: Color,
 ) {
     ShortNavigationBar(
         modifier =
             Modifier
+                .then(surfaceModifier)
                 .background(containerColor)
                 .windowInsetsPadding(ShortNavigationBarDefaults.windowInsets)
                 .height(56.dp),
-        containerColor = containerColor,
+        containerColor = if (surfaceColor.isSpecified) surfaceColor else containerColor,
         windowInsets = WindowInsets(0),
         arrangement =
             if (isCompact) {

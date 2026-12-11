@@ -60,6 +60,7 @@ import com.metrolist.shared.ui.LocalPlayerImmersiveMode
 import com.metrolist.shared.ui.components.ModalBottomSheet
 import com.metrolist.shared.ui.components.PopupVisibility
 import com.metrolist.shared.ui.theme.ComponentShapes
+import com.metrolist.android.ui.theme.luminousGlass
 import com.metrolist.android.ui.component.DensityAwareDialog as Dialog
 import com.metrolist.shared.ui.components.ModalSheetState as SheetState
 import com.metrolist.shared.ui.components.rememberModalSheetState as rememberBottomSheetState
@@ -134,9 +135,10 @@ fun AdaptiveModalBottomSheet(
                         .ignoreHeldActivationRelease()
                         .fillMaxWidth()
                         .widthIn(max = sheetMaxWidth)
-                        .heightIn(max = 640.dp),
+                        .heightIn(max = 640.dp)
+                        .luminousGlass(shape = shape),
                 shape = shape,
-                color = containerColor,
+                color = containerColor.copy(alpha = 0.72f),
                 contentColor = contentColor,
                 tonalElevation = tonalElevation,
             ) {
@@ -155,11 +157,11 @@ fun AdaptiveModalBottomSheet(
     } else {
         ModalBottomSheet(
             onDismissRequest = onDismissRequest,
-            modifier = modifier.ignoreHeldActivationRelease(),
+            modifier = modifier.ignoreHeldActivationRelease().luminousGlass(shape = shape),
             sheetState = sheetState,
             sheetMaxWidth = sheetMaxWidth,
             shape = shape,
-            containerColor = containerColor,
+            containerColor = containerColor.copy(alpha = 0.72f),
             contentColor = contentColor,
             tonalElevation = tonalElevation,
             scrimColor = scrimColor,
@@ -235,12 +237,12 @@ fun AnimatedBottomSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
-        modifier = modifier,
+        modifier = modifier.luminousGlass(shape = shape),
         isVisible = isVisible,
         sheetState = sheetState,
         sheetMaxWidth = sheetMaxWidth,
         shape = shape,
-        containerColor = containerColor,
+        containerColor = containerColor.copy(alpha = 0.72f),
         contentColor = contentColor,
         tonalElevation = tonalElevation,
         scrimColor = scrimColor,

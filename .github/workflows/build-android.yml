@@ -1,13 +1,7 @@
-name: Build Android
+name: Build OStar Music Debug APK
 
 on:
   workflow_dispatch:
-    inputs:
-      variant:
-        description: APK variant to build and upload as an artifact
-        type: choice
-        options: [release, debug]
-        default: release
 
 concurrency:
   # Dispatched APK builds get their own group so pushes to main cannot cancel them.
@@ -21,9 +15,10 @@ jobs:
     permissions:
       contents: read
     with:
-      variant: ${{ inputs.variant || 'debug' }}
-      upload-artifact: ${{ github.event_name == 'workflow_dispatch' }}
-      require-signing: ${{ inputs.variant == 'release' }}
+      variant: debug
+      upload-artifact: true
+      artifact-name: ostar-music-debug-apk
+      require-signing: false
       cache-read-only: ${{ github.event_name == 'pull_request' }}
     secrets:
       KEYSTORE_PATH: ${{ secrets.KEYSTORE_PATH || secrets.KEYSTORE }}

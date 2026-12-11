@@ -172,7 +172,6 @@ jobs:
         run: android --sdk="$ANDROID_HOME" --no-metrics sdk install platform-tools < <(yes)
 
       - name: Prepare Android signing
-        if: inputs.variant != 'debug'
         id: signing
         uses: ./.github/actions/prepare-android-signing
         env:
@@ -180,6 +179,33 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+
+      - name: Create fallback debug keystore
+        if: inputs.variant == 'debug' && steps.signing.outputs.signing_available != 'true'
+        id: debug_keystore
+        shell: bash
+        env:
+          KEYSTORE_PATH_SECRET: ${{ secrets.KEYSTORE_PATH }}
+          KEYSTORE_PASSWORD_SECRET: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS_SECRET: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD_SECRET: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$KEYSTORE_PATH_SECRET$KEYSTORE_PASSWORD_SECRET$KEY_ALIAS_SECRET$KEY_PASSWORD_SECRET" ]]; then
+            echo "Debug signing secrets are incomplete" >&2
+            exit 1
+          fi
+          keystore="${RUNNER_TEMP}/debug.keystore"
+          keytool -genkeypair -noprompt \
+            -keystore "$keystore" \
+            -storepass android \
+            -alias androiddebugkey \
+            -keypass android \
+            -dname "CN=OStar Music Debug" \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000
+          echo "keystore_path=$keystore" >> "$GITHUB_OUTPUT"
 
       - name: Require Android signing
         if: inputs.variant != 'debug' && inputs.require-signing && steps.signing.outputs.signing_available != 'true'
@@ -194,7 +220,7 @@ jobs:
           BUILD_VARIANT: ${{ inputs.variant }}
           ASSEMBLE: ${{ inputs.assemble }}
           VERIFICATION_ONLY: ${{ inputs.variant == 'debug' && !inputs.upload-artifact && inputs.staging-release-tag == '' }}
-          KEYSTORE_PATH: ${{ steps.signing.outputs.keystore_path }}
+          KEYSTORE_PATH: ${{ steps.signing.outputs.keystore_path || steps.debug_keystore.outputs.keystore_path }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
@@ -257,14 +283,21 @@ jobs:
           fi
 
       - name: Verify APK signature
-        if: inputs.variant != 'debug' && inputs.require-signing
+        if: inputs.assemble && (inputs.variant == 'debug' || (inputs.variant != 'debug' && inputs.require-signing))
         shell: bash
+        env:
+          BUILD_VARIANT: ${{ inputs.variant }}
         run: |
           set -euo pipefail
           apksigners=("$ANDROID_HOME"/build-tools/*/apksigner)
           test -x "${apksigners[-1]}" || { echo "apksigner was not found" >&2; exit 1; }
           for apk in dist/*.apk; do
-            "${apksigners[-1]}" verify --verbose --print-certs "$apk"
+            verification="$("${apksigners[-1]}" verify --verbose --print-certs "$apk")"
+            printf '%s\n' "$verification"
+            if [[ "$BUILD_VARIANT" == "debug" ]]; then
+              grep -Fq 'Verified using v1 scheme (JAR signing): true' <<< "$verification"
+              grep -Fq 'Verified using v2 scheme (APK Signature Scheme v2): true' <<< "$verification"
+            fi
           done
 
       - name: Upload Android artifact
