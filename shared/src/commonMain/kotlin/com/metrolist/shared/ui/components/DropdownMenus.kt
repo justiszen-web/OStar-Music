@@ -12,8 +12,10 @@ import androidx.compose.material3.MenuAnchorPosition
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
@@ -21,6 +23,9 @@ import androidx.compose.ui.window.PopupProperties
 import com.metrolist.shared.ui.theme.currentAppearanceLocals
 import androidx.compose.material3.DropdownMenu as MaterialDropdownMenu
 import androidx.compose.material3.DropdownMenuPopup as MaterialDropdownMenuPopup
+
+val LocalDropdownMenuSurfaceModifier = compositionLocalOf { Modifier }
+val LocalDropdownMenuContainerColor = compositionLocalOf { Color.Unspecified }
 
 @Composable
 fun DropdownMenu(
@@ -38,15 +43,16 @@ fun DropdownMenu(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val appearanceLocals = currentAppearanceLocals()
+    val glassContainerColor = LocalDropdownMenuContainerColor.current
     MaterialDropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
-        modifier = modifier,
+        modifier = modifier.then(LocalDropdownMenuSurfaceModifier.current),
         offset = offset,
         scrollState = scrollState,
         properties = properties,
         shape = shape,
-        containerColor = containerColor,
+        containerColor = if (glassContainerColor.isSpecified) glassContainerColor else containerColor,
         tonalElevation = tonalElevation,
         shadowElevation = shadowElevation,
         border = border,

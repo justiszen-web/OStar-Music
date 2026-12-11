@@ -38,6 +38,8 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.onSizeChanged
@@ -64,6 +66,8 @@ internal fun <T> FloatingNavigation(
     separateKey: T?,
     itemModifier: @Composable (T) -> Modifier,
     onBarHeightChanged: (Dp) -> Unit,
+    surfaceModifier: Modifier = Modifier,
+    surfaceColor: Color = Color.Unspecified,
     modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
@@ -87,6 +91,8 @@ internal fun <T> FloatingNavigation(
             onSelect = onSelect,
             separateKey = separateKey,
             itemModifier = itemModifier,
+            surfaceModifier = surfaceModifier,
+            surfaceColor = surfaceColor,
             modifier =
                 Modifier.onSizeChanged { size ->
                     onBarHeightChanged(with(density) { size.height.toDp() })
@@ -102,6 +108,8 @@ private fun <T> FloatingNavigationBar(
     onSelect: (T) -> Unit,
     separateKey: T?,
     itemModifier: @Composable (T) -> Modifier,
+    surfaceModifier: Modifier,
+    surfaceColor: Color,
     modifier: Modifier = Modifier,
 ) {
     val pillItems = items.filter { it.key != separateKey }
@@ -117,9 +125,9 @@ private fun <T> FloatingNavigationBar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Surface(
-            modifier = Modifier.wrapContentWidth().height(FloatingBarHeight),
+            modifier = Modifier.wrapContentWidth().height(FloatingBarHeight).then(surfaceModifier),
             shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainer,
+            color = if (surfaceColor.isSpecified) surfaceColor else MaterialTheme.colorScheme.surfaceContainer,
             contentColor = MaterialTheme.colorScheme.onSurface,
             shadowElevation = FloatingBarShadow,
         ) {
@@ -151,9 +159,9 @@ private fun <T> FloatingNavigationBar(
             )
             Surface(
                 onClick = { onSelect(separateItem.key) },
-                modifier = Modifier.size(FloatingBarHeight).then(itemModifier(separateItem.key)),
+                modifier = Modifier.size(FloatingBarHeight).then(surfaceModifier).then(itemModifier(separateItem.key)),
                 shape = CircleShape,
-                color = container,
+                color = if (surfaceColor.isSpecified) container.copy(alpha = 0.56f) else container,
                 contentColor = content,
                 shadowElevation = FloatingBarShadow,
             ) {

@@ -36,6 +36,9 @@ adb install -r androidApp/build/outputs/apk/debug/androidApp-debug.apk
 
 Use a connected device or booted emulator running Android 7 or later. Releases use one universal APK; ABI splits are unsupported.
 
+The `Build OStar Music Debug APK` GitHub Actions workflow builds and uploads one signed debug APK. It uses configured signing secrets when present and generates a temporary debug keystore otherwise.
+Android variants use the `.ostar` application-ID suffix without changing the Kotlin namespace; debug adds its existing `.debug` suffix.
+
 Debug APKs include unshrunk code and debugging dependencies, so compare release APKs when measuring shipped size. Incremental ZIP packaging can retain unused bytes; delete the APK output directory and package again before comparing sizes.
 
 ### Desktop

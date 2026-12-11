@@ -114,6 +114,10 @@ import com.metrolist.android.LocalPlaylistAdder
 import com.metrolist.android.playback.LocalPlayerConnection
 import com.metrolist.android.ui.player.MusicVideoSurface
 import com.metrolist.android.ui.theme.PlayerColorExtractor
+import com.metrolist.android.ui.theme.LocalLuminousMotion
+import com.metrolist.android.ui.theme.luminousGlass
+import com.metrolist.android.ui.theme.luminousOrbBreathing
+import com.metrolist.android.ui.theme.luminousTactilePress
 import com.metrolist.shared.constants.MiniPlayerHeight
 import com.metrolist.shared.constants.ModernMiniPlayerHorizontalPadding
 import com.metrolist.shared.constants.modernMiniPlayerHeight
@@ -210,6 +214,16 @@ fun MiniPlayer(
     val isLive = currentSong?.isLive == true || playbackResource?.isLive == true
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val miniPlayerActive = bottomSheetState?.isCollapsed != false && lifecycleState == Lifecycle.State.RESUMED
+    val isTv = LocalIsTv.current
+    val luminousMotion = LocalLuminousMotion.current
+    var isOrb by remember { mutableStateOf(false) }
+    LaunchedEffect(miniPlayerActive, isVisible, useDesktopLayout, isTv, currentSong == null) {
+        isOrb = false
+        if (currentSong != null && miniPlayerActive && isVisible && !useDesktopLayout && !isTv) {
+            delay(luminousMotion.orbAutoCollapseDelayMs)
+            isOrb = true
+        }
+    }
     val isExpressiveMiniPlayer = Settings.shared.miniPlayerType == MiniPlayerType.EXPRESSIVE && !useDesktopLayout
     val isModern = Settings.shared.miniPlayerType == MiniPlayerType.MODERN && !useDesktopLayout
     val expressiveProgressEnabled = isExpressiveMiniPlayer && Settings.shared.showExpressiveMiniPlayerProgress
@@ -288,6 +302,25 @@ fun MiniPlayer(
     if (currentSong == null) return
     val metadataRevision by SongMetadataState.revision.collectAsState()
     val song = remember(currentSong, metadataRevision) { SongMetadataState.apply(currentSong!!) }
+    if (isOrb) {
+        MiniPlayerOrb(
+            artworkUrl = song.previewThumbnailUrl,
+            isPlaying = isPlaying,
+            isLoading = isPlaybackLoading,
+            isListenTogetherGuest = isListenTogetherGuest,
+            isMuted = isMuted,
+            modifier = modifier,
+            onExpand = onExpand,
+            onTogglePlayback = {
+                if (isListenTogetherGuest) {
+                    playerConnection.setVolume(if (volume > 0.01f) 0f else 1f)
+                } else {
+                    playerConnection.togglePlayPause()
+                }
+            },
+        )
+        return
+    }
     val nextArtworkUrl by remember(crossfadeState, song.id) {
         derivedStateOf {
             val transition = crossfadeState.value ?: return@derivedStateOf null
@@ -528,6 +561,89 @@ fun MiniPlayer(
     }
 }
 
+@Composable
+private fun MiniPlayerOrb(
+    artworkUrl: String?,
+    isPlaying: Boolean,
+    isLoading: Boolean,
+    isListenTogetherGuest: Boolean,
+    isMuted: Boolean,
+    modifier: Modifier,
+    onExpand: () -> Unit,
+    onTogglePlayback: () -> Unit,
+) {
+    val motion = LocalLuminousMotion.current
+    val collapseProgress = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        collapseProgress.animateTo(1f, motion.morphBurst)
+    }
+    val playbackLabel =
+        stringResource(
+            when {
+                isListenTogetherGuest && isMuted -> Res.string.unmute
+                isListenTogetherGuest -> Res.string.mute
+                isPlaying -> Res.string.pause
+                else -> Res.string.play
+            },
+        )
+    val orbDescription = stringResource(Res.string.mini_player_orb_description)
+
+    Box(
+        modifier = modifier.fillMaxWidth().height(MiniPlayerHeight),
+        contentAlignment = Alignment.BottomStart,
+    ) {
+        PlayerSheetSurface(
+            modifier =
+                Modifier
+                    .padding(start = 16.dp, bottom = 8.dp)
+                    .size(64.dp)
+                    .semantics { contentDescription = orbDescription }
+                    .graphicsLayer {
+                        val progress = collapseProgress.value
+                        scaleX = 0.55f + progress * 0.45f
+                        scaleY = 0.55f + progress * 0.45f
+                        alpha = progress
+                    }.luminousOrbBreathing(isPlaying)
+                    .luminousGlass(shape = CircleShape),
+            color = Color.Transparent,
+            cornerRadius = 32.dp,
+            elevation = 8.dp,
+            onClick = onExpand,
+        ) {
+            Box(
+                modifier = Modifier.fillMaxSize().clip(CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                AsyncImage(
+                    url = artworkUrl,
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop,
+                )
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .background(Color.Black.copy(alpha = 0.32f), CircleShape),
+                )
+                IconButton(
+                    onClick = onTogglePlayback,
+                ) {
+                    if (isLoading) {
+                        ContainedLoadingIndicator()
+                    } else {
+                        Icon(
+                            imageVector = if (isPlaying) MetrolistIcons.Filled.Pause else MetrolistIcons.Filled.PlayArrow,
+                            contentDescription = playbackLabel,
+                            tint = Color.White,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
 private fun Modifier.miniPlayerGestures(
     layoutDirection: LayoutDirection,
     hapticManager: MetrolistHaptics,
@@ -674,13 +790,6 @@ internal fun MiniPlayerCard(
     val miniPlayerType = Settings.shared.miniPlayerType
     val isModern = miniPlayerType == MiniPlayerType.MODERN && !useDesktopLayout
 
-    val animatedScale =
-        animateFloatAsState(
-            targetValue = if (isPressed) 0.98f else 1f,
-            animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
-            label = "miniPlayerScale",
-        )
-
     val cornerRadius =
         if (useDesktopLayout) {
             0.dp
@@ -704,9 +813,8 @@ internal fun MiniPlayerCard(
                     },
                 ).graphicsLayer {
                     translationX = dragOffset.value.x
-                    scaleX = animatedScale.value
-                    scaleY = animatedScale.value
-                }.clip(RoundedCornerShape(cornerRadius))
+                }.luminousTactilePress(isPressed)
+                .clip(RoundedCornerShape(cornerRadius))
                 .then(if (!isTv && focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
                 .focusProperties { canFocus = !isTv }
                 .testTag("mini_player_card")

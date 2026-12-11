@@ -5,14 +5,19 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.window.DialogProperties
 import com.metrolist.shared.ui.theme.currentAppearanceLocals
 import androidx.compose.material3.AlertDialog as MaterialAlertDialog
 import androidx.compose.material3.BasicAlertDialog as MaterialBasicAlertDialog
+
+val LocalAlertDialogSurfaceModifier = compositionLocalOf { Modifier }
+val LocalAlertDialogContainerColor = compositionLocalOf { Color.Unspecified }
 
 // Native dialog layers replace density and touch configuration, so restore the app values.
 
@@ -26,7 +31,7 @@ fun BasicAlertDialog(
     val appearanceLocals = currentAppearanceLocals()
     MaterialBasicAlertDialog(
         onDismissRequest,
-        modifier.popupMotion(),
+        modifier.then(LocalAlertDialogSurfaceModifier.current).popupMotion(),
         properties,
     ) {
         CompositionLocalProvider(*appearanceLocals, content = content)
@@ -52,6 +57,7 @@ fun AlertDialog(
     outlineActions: Boolean = true,
 ) {
     val appearanceLocals = currentAppearanceLocals()
+    val dialogContainerColor = LocalAlertDialogContainerColor.current
     val scaled = { slot: @Composable () -> Unit -> @Composable { CompositionLocalProvider(*appearanceLocals, content = slot) } }
     // Material buttons only draw a faint focus layer; outline the focused action for remotes and keyboards.
     val action = { slot: @Composable () -> Unit ->
@@ -64,13 +70,13 @@ fun AlertDialog(
     MaterialAlertDialog(
         onDismissRequest = onDismissRequest,
         confirmButton = action(confirmButton),
-        modifier = modifier.popupMotion(),
+        modifier = modifier.then(LocalAlertDialogSurfaceModifier.current).popupMotion(),
         dismissButton = dismissButton?.let(action),
         icon = icon?.let(scaled),
         title = title?.let(scaled),
         text = text?.let(scaled),
         shape = shape,
-        containerColor = containerColor,
+        containerColor = if (dialogContainerColor.isSpecified) dialogContainerColor else containerColor,
         iconContentColor = iconContentColor,
         titleContentColor = titleContentColor,
         textContentColor = textContentColor,

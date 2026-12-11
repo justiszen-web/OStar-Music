@@ -7,6 +7,7 @@ import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteDefaults
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.Composable
@@ -34,6 +35,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.metrolist.android.ui.theme.luminousGlass
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.filter_library
 import com.metrolist.shared.generated.resources.home
@@ -213,6 +215,8 @@ fun MetrolistNavigationScaffold(
                 navigationBarContainerColor = Color.Transparent,
                 navigationRailContainerColor = Color.Transparent,
             ),
+        navigationBarSurfaceModifier = { shape -> Modifier.luminousGlass(shape = shape) },
+        navigationBarSurfaceColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.42f),
         containerColor = Color.Transparent,
         isSidebarExpanded = false,
         isSidebarExpandable = false,

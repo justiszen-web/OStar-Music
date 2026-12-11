@@ -11,6 +11,8 @@ import android.graphics.Bitmap
 import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
@@ -39,6 +41,10 @@ import com.metrolist.android.utils.isAndroidTv
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.FocusOutlineProvider
+import com.metrolist.shared.ui.components.LocalDropdownMenuContainerColor
+import com.metrolist.shared.ui.components.LocalDropdownMenuSurfaceModifier
+import com.metrolist.shared.ui.components.LocalAlertDialogContainerColor
+import com.metrolist.shared.ui.components.LocalAlertDialogSurfaceModifier
 import com.metrolist.shared.ui.haptics.MetrolistHapticsProvider
 import com.metrolist.shared.ui.theme.DefaultThemeColor
 import com.metrolist.shared.ui.theme.LocalPlayerDarkThemeColorScheme
@@ -49,6 +55,7 @@ import com.metrolist.shared.ui.theme.orIfIllegible
 import com.metrolist.shared.ui.theme.pureBlack
 import com.metrolist.shared.ui.theme.shouldUseSystemDynamicColors
 import com.metrolist.shared.ui.theme.themeColorScheme
+import dev.chrisbanes.haze.hazeSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -161,6 +168,7 @@ fun MetrolistTheme(
 
     val motionScheme = remember { MotionScheme.expressive() }
     val animatedColorScheme = animateColorScheme(colorScheme, motionScheme)
+    val hazeState = rememberLuminousHazeState()
     val background = colorScheme.surface.toArgb()
     DisposableEffect(context, background) {
         context.findActivity()?.window?.setBackgroundDrawable(background.toDrawable())
@@ -174,9 +182,20 @@ fun MetrolistTheme(
             shapes = MetrolistShapes,
             motionScheme = motionScheme,
         ) {
-            CompositionLocalProvider(LocalIsTv provides isTv) {
-                MetrolistHapticsProvider {
-                    FocusOutlineProvider(enabled = isTv, content = content)
+            CompositionLocalProvider(
+                LocalLuminousMotion provides LUMINOUS,
+                LocalLuminousHazeState provides hazeState,
+                LocalAlertDialogSurfaceModifier provides Modifier.luminousGlass(),
+                LocalAlertDialogContainerColor provides MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
+                LocalDropdownMenuSurfaceModifier provides Modifier.luminousGlass(),
+                LocalDropdownMenuContainerColor provides MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
+            ) {
+                Box(Modifier.fillMaxSize().hazeSource(hazeState)) {
+                    CompositionLocalProvider(LocalIsTv provides isTv) {
+                        MetrolistHapticsProvider {
+                            FocusOutlineProvider(enabled = isTv, content = content)
+                        }
+                    }
                 }
             }
         }
